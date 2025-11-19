@@ -1,0 +1,39 @@
+org: crpaolo
+service: api-sismos-igp
+
+provider:
+  name: aws
+  runtime: python3.12
+  memorySize: 1024
+  timeout: 30
+  iam:
+    role: arn:aws:iam::117647619201:role/LabRole
+  environment:
+    SISMOS_TABLE_NAME: ${sls:stage}-t_sismos_igp
+
+functions:
+  scrape_sismos:
+    handler: scrap_sismos.lambda_handler
+    package:
+      include:
+        - ./**
+    events:
+      - http:
+          path: /sismos/scrape
+          method: get
+          cors: true
+          integration: lambda
+
+resources:
+  Resources:
+    TablaSismosIGP:
+      Type: AWS::DynamoDB::Table
+      Properties:
+        TableName: ${self:provider.environment.SISMOS_TABLE_NAME}
+        AttributeDefinitions:
+          - AttributeName: id
+            AttributeType: S
+        KeySchema:
+          - AttributeName: id
+            KeyType: HASH
+        BillingMode: PAY_PER_REQUEST
